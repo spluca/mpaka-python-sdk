@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mpaka-sdk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Official asynchronous Python SDK for the mPaka API"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -30,4 +30,11 @@ packages = ["src/mpaka"]
 "CONTRACT.md" = "CONTRACT.md"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/README.md", "/CONTRACT.md", "/LICENSE", "/pyproject.toml"]
+include = [
+  "/src",
+  "/tests",
+  "/README.md",
+  "/CONTRACT.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]
