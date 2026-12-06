@@ -115,14 +115,18 @@ class MpakaClient:
             "memory_mb": memory_mb,
             "vcpu_count": vcpu_count,
         }
-        body.update({key: value for key, value in optional.items() if value is not None})
+        body.update(
+            {key: value for key, value in optional.items() if value is not None}
+        )
         data = await self._request(
             "POST", "/v1/executions", body=body, idempotency_key=idempotency_key
         )
         return self._model(Execution.from_dict, data)
 
     async def get_execution(self, execution_id: str) -> Execution:
-        data = await self._request("GET", f"/v1/executions/{self._path_id(execution_id)}")
+        data = await self._request(
+            "GET", f"/v1/executions/{self._path_id(execution_id)}"
+        )
         return self._model(Execution.from_dict, data)
 
     async def list_executions(
@@ -181,7 +185,9 @@ class MpakaClient:
             body["requirements"] = requirements or []
         elif language == "node":
             if package_json is None or package_lock is None:
-                raise ValueError("Node environments require package_json and package_lock")
+                raise ValueError(
+                    "Node environments require package_json and package_lock"
+                )
             body.update(package_json=package_json, package_lock=package_lock)
         else:
             raise ValueError("environment language must be python or node")
@@ -191,7 +197,9 @@ class MpakaClient:
         return self._model(Environment.from_dict, data)
 
     async def get_environment(self, environment_id: str) -> Environment:
-        data = await self._request("GET", f"/v1/environments/{self._path_id(environment_id)}")
+        data = await self._request(
+            "GET", f"/v1/environments/{self._path_id(environment_id)}"
+        )
         return self._model(Environment.from_dict, data)
 
     async def list_environments(
@@ -210,23 +218,31 @@ class MpakaClient:
         poll_interval: float = 1.0,
     ) -> Environment:
         return await self._wait(
-            lambda remaining: self._get_environment_with_timeout(environment_id, remaining),
+            lambda remaining: self._get_environment_with_timeout(
+                environment_id, remaining
+            ),
             timeout=timeout,
             poll_interval=poll_interval,
             terminal=lambda result: result.status.is_terminal,
         )
 
     async def get_limits(self) -> RequestBounds:
-        return self._model(RequestBounds.from_dict, await self._request("GET", "/v1/limits"))
+        return self._model(
+            RequestBounds.from_dict, await self._request("GET", "/v1/limits")
+        )
 
     async def get_quota(self) -> Quota:
         return self._model(Quota.from_dict, await self._request("GET", "/v1/quota"))
 
-    async def _get_execution_with_timeout(self, execution_id: str, remaining: float) -> Execution:
+    async def _get_execution_with_timeout(
+        self, execution_id: str, remaining: float
+    ) -> Execution:
         try:
             data = await asyncio.wait_for(
                 self._request(
-                    "GET", f"/v1/executions/{self._path_id(execution_id)}", timeout=remaining
+                    "GET",
+                    f"/v1/executions/{self._path_id(execution_id)}",
+                    timeout=remaining,
                 ),
                 timeout=remaining,
             )
@@ -240,7 +256,9 @@ class MpakaClient:
         try:
             data = await asyncio.wait_for(
                 self._request(
-                    "GET", f"/v1/environments/{self._path_id(environment_id)}", timeout=remaining
+                    "GET",
+                    f"/v1/environments/{self._path_id(environment_id)}",
+                    timeout=remaining,
                 ),
                 timeout=remaining,
             )
@@ -291,16 +309,24 @@ class MpakaClient:
             pairs = {key: value for key, value in query.items() if value is not None}
             if pairs:
                 url += "?" + urlencode(pairs)
-        headers = {"Authorization": f"Bearer {self._api_key}", "Accept": "application/json"}
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Accept": "application/json",
+            "User-Agent": "mpaka-python-sdk/0.2.0",
+        }
         data = None
         if body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body, separators=(",", ":")).encode("utf-8")
         if idempotency_key is not None:
             headers["Idempotency-Key"] = idempotency_key
-        can_retry = method == "GET" or (method == "POST" and idempotency_key is not None)
+        can_retry = method == "GET" or (
+            method == "POST" and idempotency_key is not None
+        )
         retries = self.retries if can_retry else 0
-        request_deadline = time.monotonic() + (timeout if timeout is not None else self.timeout)
+        request_deadline = time.monotonic() + (
+            timeout if timeout is not None else self.timeout
+        )
         for attempt in range(retries + 1):
             remaining = request_deadline - time.monotonic()
             if remaining <= 0:
@@ -370,7 +396,9 @@ class MpakaClient:
         except OSError as error:
             raise NetworkError("mPaka API could not be reached") from error
 
-    def _api_error(self, status: int, headers: dict[str, str], payload: bytes) -> ApiError:
+    def _api_error(
+        self, status: int, headers: dict[str, str], payload: bytes
+    ) -> ApiError:
         code = "http_error"
         message = f"mPaka API returned HTTP {status}"
         try:
@@ -405,16 +433,26 @@ class MpakaClient:
         try:
             return factory(data)
         except (KeyError, TypeError, ValueError) as error:
-            raise InvalidResponseError("mPaka API response did not match the contract") from error
+            raise InvalidResponseError(
+                "mPaka API response did not match the contract"
+            ) from error
 
     @staticmethod
     def _validate_idempotency_key(key: str) -> None:
         try:
             raw = key.encode("ascii")
         except (AttributeError, UnicodeEncodeError) as error:
-            raise ValueError("idempotency_key must be 1 to 128 visible ASCII characters") from error
-        if not raw or len(raw) > 128 or any(value < 0x21 or value > 0x7E for value in raw):
-            raise ValueError("idempotency_key must be 1 to 128 visible ASCII characters")
+            raise ValueError(
+                "idempotency_key must be 1 to 128 visible ASCII characters"
+            ) from error
+        if (
+            not raw
+            or len(raw) > 128
+            or any(value < 0x21 or value > 0x7E for value in raw)
+        ):
+            raise ValueError(
+                "idempotency_key must be 1 to 128 visible ASCII characters"
+            )
 
     @staticmethod
     def _path_id(value: str) -> str:
