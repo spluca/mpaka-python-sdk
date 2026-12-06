@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mpaka-sdk"
+version = "0.1.0"
+description = "Official asynchronous Python SDK for the mPaka API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "mPaka" }]
+keywords = ["mpaka", "api", "execution", "sdk"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: AsyncIO",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mpaka"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"CONTRACT.md" = "CONTRACT.md"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/README.md", "/CONTRACT.md", "/LICENSE", "/pyproject.toml"]
